@@ -378,3 +378,62 @@ The installed freshness monitoring files are located at:
 ```
 
 Production configuration changes should be reflected in the repository to prevent undocumented configuration drift.
+
+## Production monitoring validation — 2027-01-02
+
+### Freshness measurement correction
+
+During initial production monitoring validation, intermittent `ValueError` failures were observed in the freshness publisher.
+
+A read-only investigation using the restricted dashboard database role reproduced a negative telemetry age of approximately -13.569 milliseconds.
+
+The original query used `statement_timestamp()`, which represents the beginning of the SQL statement. Concurrent telemetry ingestion can result in a discrepancy between this observation time and the latest visible telemetry timestamp.
+
+The corrected implementation retrieves the latest telemetry timestamp using a materialized CTE and calculates its age using `clock_timestamp()`.
+
+The implementation continues to reject negative, non-finite and non-numeric measurements rather than publishing misleading healthy values.
+
+A dedicated `InvalidTelemetryAgeError` provides credential-safe validation diagnostics.
+
+Validation results:
+
+- Compared both timestamp calculations across 100 real database observations.
+- Passed all 15 monitoring unit tests.
+- Passed repository-wide Ruff lint and formatting checks.
+- Observed five consecutive successful scheduled production executions after the correction.
+- Confirmed corresponding measurements in CloudWatch.
+- No application container rebuild or restart was required.
+
+The exact cause of the original historical exceptions could not be conclusively established because the original implementation logged only the exception type.
+
+### Controlled monitoring interruption test
+
+Two bounded monitoring interruption tests were conducted without deliberately interrupting telemetry ingestion.
+
+The initial eight-minute interruption confirmed automatic timer restoration and missing-data detection by the freshness alarm. However, the heartbeat alarm did not transition to ALARM.
+
+A second controlled interruption was conducted with automatic restoration scheduled in advance and a maximum planned duration of 15 minutes.
+
+The following CloudWatch state transitions were observed:
+
+| Timestamp (UTC) | Alarm | Transition |
+|---|---|---|
+| 16:46:25 | Telemetry freshness | OK → INSUFFICIENT_DATA |
+| 16:47:40 | Telemetry monitoring heartbeat | OK → ALARM |
+| 16:55:25 | Telemetry freshness | INSUFFICIENT_DATA → OK |
+| 16:55:40 | Telemetry monitoring heartbeat | ALARM → OK |
+
+The first recovered measurement recorded in the alarm evaluation was approximately 52.226 milliseconds.
+
+The second test successfully demonstrated genuine missing-data detection and automatic alarm recovery without changing the alarm configuration.
+
+CloudWatch may retrieve additional historical datapoints during alarm evaluation. The configured number of evaluation periods should therefore not be treated as a guaranteed maximum detection latency.
+
+### Remaining validation and operational limitations
+
+- Long-term freshness publisher reliability requires continued observation.
+- Global telemetry freshness does not detect individual device outages.
+- Actual ingestion interruption and host monitoring heartbeat failure tests remain separate validation scenarios.
+- Independent external HTTPS availability monitoring is deferred to the public launch task.
+- Long-term storage stability and actual retention-driven chunk removal remain subject to Task 016b follow-up.
+- Actual monitoring costs should be reviewed after billing data becomes available.
