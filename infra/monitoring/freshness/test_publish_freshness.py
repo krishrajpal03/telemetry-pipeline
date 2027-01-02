@@ -29,6 +29,27 @@ class TestParseAge(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     monitor.parse_age(value)
 
+    def test_small_negative_age_rejected(self):
+        with self.assertRaisesRegex(
+            monitor.InvalidTelemetryAgeError,
+            "Future telemetry timestamp detected",
+        ):
+            monitor.parse_age("-0.013569")
+
+    def test_non_numeric_age_safe_error(self):
+        with self.assertRaisesRegex(
+            monitor.InvalidTelemetryAgeError,
+            "^Telemetry age is not numeric$",
+        ):
+            monitor.parse_age("unexpected output")
+
+    def test_non_finite_age_safe_error(self):
+        with self.assertRaisesRegex(
+            monitor.InvalidTelemetryAgeError,
+            "^Non-finite telemetry age$",
+        ):
+            monitor.parse_age("nan")
+
 
 class TestTelemetryQuery(unittest.TestCase):
     @patch("publish_freshness.subprocess.run")
@@ -69,6 +90,22 @@ class TestTelemetryQuery(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             monitor.get_telemetry_age()
+
+    def test_query_uses_current_wall_clock(self):
+        self.assertIn(
+            "clock_timestamp()",
+            monitor.QUERY_SCRIPT,
+        )
+
+        self.assertIn(
+            "AS MATERIALIZED",
+            monitor.QUERY_SCRIPT,
+        )
+
+        self.assertNotIn(
+            "statement_timestamp()",
+            monitor.QUERY_SCRIPT,
+        )
 
 
 class TestMetricPublishing(unittest.TestCase):

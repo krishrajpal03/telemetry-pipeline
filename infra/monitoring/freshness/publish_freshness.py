@@ -40,10 +40,14 @@ with closing(
 ) as conn, conn.cursor() as cur:
     cur.execute(
         '''
-        SELECT EXTRACT(
-            EPOCH FROM statement_timestamp() - MAX(timestamp)
+        WITH latest AS MATERIALIZED (
+            SELECT MAX(timestamp) AS latest_timestamp
+            FROM public.telemetry
         )
-        FROM public.telemetry
+        SELECT EXTRACT(
+            EPOCH FROM clock_timestamp() - latest_timestamp
+        )
+        FROM latest
         '''
     )
 
@@ -87,15 +91,22 @@ def get_instance_id() -> str:
     return instance_id
 
 
+class InvalidTelemetryAgeError(ValueError):
+    """The collected telemetry age is not a valid measurement."""
+
+
 def parse_age(raw_value: str) -> float:
     """Reject invalid or misleading freshness measurements."""
-    age = float(raw_value.strip())
+    try:
+        age = float(raw_value.strip())
+    except ValueError:
+        raise InvalidTelemetryAgeError("Telemetry age is not numeric") from None
 
     if not math.isfinite(age):
-        raise ValueError("Non-finite telemetry age")
+        raise InvalidTelemetryAgeError("Non-finite telemetry age")
 
     if age < 0:
-        raise ValueError("Future telemetry timestamp detected")
+        raise InvalidTelemetryAgeError("Future telemetry timestamp detected")
 
     return age
 
@@ -194,6 +205,14 @@ def main() -> int:
         )
 
         return 0
+
+    except InvalidTelemetryAgeError as exc:
+        print(
+            f"Freshness monitoring failed: {exc}",
+            file=sys.stderr,
+        )
+
+        return 1
 
     except Exception as exc:
         # Avoid exposing database connection details or credentials.
