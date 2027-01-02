@@ -2,7 +2,7 @@
 from datetime import UTC, datetime
 
 import streamlit as st
-from config import STATUS_ICONS
+from config import DASHBOARD_REFRESH_SECONDS, STATUS_ICONS
 from queries import (
     MAX_ACTIVE_ALERTS,
     MAX_FAILURE_OFFSET,
@@ -13,6 +13,7 @@ from queries import (
     get_failure_count,
     get_fleet_status,
     get_fleet_summary,
+    get_latest_telemetry_timestamp,
     get_recent_failures,
 )
 
@@ -25,7 +26,48 @@ def render(on_device_select):
     """
 
     st.title("🏭 Telemetry Pipeline — Fleet Overview")
-    st.caption(f"Last refreshed: {datetime.now(UTC).strftime('%H:%M:%S UTC')}")
+    st.write("A live industrial IoT telemetry and anomaly detection pipeline, deployed on AWS.")
+    st.caption(
+        "Portfolio demonstration — all devices, readings and faults are synthetically generated."
+    )
+
+    with st.expander("About this project"):
+        st.markdown(
+            "**Architecture**\n\n"
+            "Python simulator → Redpanda → Python consumer → "
+            "TimescaleDB → Streamlit"
+        )
+        st.markdown(
+            "**Infrastructure:** AWS EC2, Docker Compose, Nginx, "
+            "HTTPS, GitHub Actions, GHCR and Amazon CloudWatch."
+        )
+        st.markdown(
+            "**What to explore:** Select a device to inspect its "
+            "metric history, simulated anomalies and alert history."
+        )
+        st.markdown(
+            "**Limitations:** Synthetic workloads, single-host deployment, "
+            "bounded dashboard queries and seven-day telemetry retention. "
+            "This is not a production industrial safety system."
+        )
+        st.markdown(
+            "[View source code on GitHub](https://github.com/krishrajpal03/telemetry-pipeline)"
+        )
+
+    now = datetime.now(UTC)
+    st.caption(
+        f"Page refreshed: {now:%H:%M:%S UTC} | Refresh interval: {DASHBOARD_REFRESH_SECONDS}s"
+    )
+
+    latest = get_latest_telemetry_timestamp()
+    freshness = _telemetry_freshness(latest, datetime.now(UTC))
+
+    if freshness == "fresh":
+        st.success(f"Telemetry flowing — latest reading: {latest:%H:%M:%S UTC}")
+    elif freshness == "stale":
+        st.warning(f"Telemetry delayed — latest reading: {latest:%H:%M:%S UTC}")
+    else:
+        st.warning("No telemetry received within the last five minutes.")
 
     # ── Summary metric cards ──────────────────────────────────────────────────
     summary = get_fleet_summary()
@@ -44,12 +86,16 @@ def render(on_device_select):
         total_alerts = sum(alert_counts.values())
         st.metric("🚨 Active Alerts", total_alerts)
     with col5:
-        st.metric("⚠️ Failures", failure_count)
+        st.metric("⚠️ Unresolved Failures", failure_count)
 
     st.divider()
 
     # ── Fleet status table ────────────────────────────────────────────────────
     st.subheader("Fleet Status")
+    st.caption(
+        "Healthy: operating normally | Unhealthy: detected abnormal behaviour "
+        "| Disconnected: device telemetry is missing."
+    )
 
     fleet = get_fleet_status()
 
@@ -97,6 +143,10 @@ def render(on_device_select):
 
     # ── Active alerts panel ───────────────────────────────────────────────────
     st.subheader("🚨 Active Alerts")
+    st.caption(
+        "CRITICAL: high severity | WARNING: potential issue | "
+        "INFO: informational event. Alerts are based on synthetic telemetry."
+    )
 
     alerts = get_current_alerts()
 
@@ -134,6 +184,10 @@ def render(on_device_select):
 
     # ── Pipeline failures ─────────────────────────────────────────────────────
     st.subheader("⚠️ Pipeline Failures (DLQ)")
+    st.caption(
+        "The dead-letter queue records messages that could not be processed. "
+        "Only safe failure summaries are displayed here."
+    )
 
     if "dlq_page" not in st.session_state:
         st.session_state.dlq_page = 0
@@ -178,6 +232,14 @@ def render(on_device_select):
             ):
                 st.session_state.dlq_page += 1
                 st.rerun()
+
+
+def _telemetry_freshness(latest, now: datetime) -> str:
+    if latest is None:
+        return "missing"
+    if (now - latest).total_seconds() >= 60:
+        return "stale"
+    return "fresh"
 
 
 def _format_duration(seconds: float) -> str:
