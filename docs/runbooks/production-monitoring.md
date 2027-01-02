@@ -437,3 +437,24 @@ CloudWatch may retrieve additional historical datapoints during alarm evaluation
 - Independent external HTTPS availability monitoring is deferred to the public launch task.
 - Long-term storage stability and actual retention-driven chunk removal remain subject to Task 016b follow-up.
 - Actual monitoring costs should be reviewed after billing data becomes available.
+
+### Final production restoration verification
+
+At 17:00 UTC on January 2, 2027, the final production validation confirmed:
+
+- Installed freshness publisher checksum matched the validated local implementation.
+- The original publisher was preserved as a root-owned rollback file.
+- Automatic monitoring restoration completed successfully at 16:54:21 UTC.
+- Metric publication resumed at 16:54:22 UTC.
+- Seven consecutive successful metric publications were observed following restoration.
+- All eight CloudWatch alarms were in the OK state with notification actions enabled.
+- Both heartbeat ALARM and OK transitions successfully executed their SNS notification actions.
+- All six application containers remained running with unchanged start timestamps, zero recorded restarts and no reported OOM kills.
+- Root filesystem utilization was 69%, with 8.8 GiB available.
+- Available host memory was approximately 1.9 GiB.
+
+The monitoring implementation and controlled failure tests did not require application container restarts, database schema changes or additional database permissions.
+
+AWS-side notification execution was verified. End-recipient email receipt is a separate verification.
+
+No further controlled monitoring interruptions are planned before the public launch.
