@@ -62,29 +62,11 @@ jobs:
       - name: Audit dependencies
         shell: bash
         env:
-          SERVICE: ${{ matrix.service }}
           MANIFEST: ${{ matrix.manifest }}
         run: |
           set -euo pipefail
 
-          AUDIT_ARGS=(-r "$MANIFEST")
-
-          if [[ "$SERVICE" == "dashboard" ]]; then
-            # Temporary exception documented in
-            # docs/security-exceptions.md
-            EXPIRY="2027-01-11"
-            TODAY=$(date -u +%F)
-
-            if [[ "$TODAY" < "$EXPIRY" ]]; then
-              AUDIT_ARGS+=(--ignore-vuln CVE-2026-137940)
-              echo "::warning::Temporary Pillow vulnerability exception active until $EXPIRY"
-            else
-              echo "::error::Pillow vulnerability exception has expired"
-              exit 1
-            fi
-          fi
-
-          python -m pip_audit "${AUDIT_ARGS[@]}"
+          python -m pip_audit -r "$MANIFEST"
 
   secret-scan:
     name: Secret Scan
