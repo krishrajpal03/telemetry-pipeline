@@ -1,0 +1,30 @@
+[
+    {
+        "AlarmName": "telemetry-pipeline-prod-telemetry-freshness",
+        "AlarmDescription": "Latest persisted telemetry is at least 60 seconds old. Investigate simulator, broker, consumer and database ingestion.",
+        "Namespace": "TelemetryPipeline/Production",
+        "MetricName": "TelemetryAgeSeconds",
+        "Dimensions": [],
+        "Statistic": "Average",
+        "Period": 60,
+        "EvaluationPeriods": 2,
+        "DatapointsToAlarm": 2,
+        "Threshold": 60,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "missing"
+    },
+    {
+        "AlarmName": "telemetry-pipeline-prod-telemetry-monitoring-heartbeat",
+        "AlarmDescription": "Telemetry freshness measurements are missing or invalid. Investigate the freshness timer, dashboard container, database connectivity and CloudWatch publishing.",
+        "Namespace": "TelemetryPipeline/Production",
+        "MetricName": "TelemetryAgeSeconds",
+        "Dimensions": [],
+        "Statistic": "Average",
+        "Period": 60,
+        "EvaluationPeriods": 3,
+        "DatapointsToAlarm": 3,
+        "Threshold": 0,
+        "ComparisonOperator": "LessThanThreshold",
+        "TreatMissingData": "breaching"
+    }
+]

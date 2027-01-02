@@ -1,0 +1,11 @@
+[Unit]
+Description=Measure telemetry pipeline freshness every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+Persistent=false
+Unit=telemetry-freshness.service
+
+[Install]
+WantedBy=timers.target
