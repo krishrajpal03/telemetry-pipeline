@@ -31,3 +31,21 @@ Local HTTPS 401 without credentials, 200 with credentials, WebSocket 101, unknow
 - [Runbook](../deployment/aws-ec2-runbook.md)
 - [Nginx configuration](../../infra/nginx/telemetry.conf)
 - [Certbot documentation](https://eff-certbot.readthedocs.io/)
+
+## Subsequent decision — 2027-01-02
+
+Task 014c introduced Nginx request and connection limiting.
+
+Task 020 enabled anonymous HTTPS access following explicit
+approval and production security verification.
+
+Basic Authentication is retained as an emergency restriction
+mechanism rather than the normal public access policy.
+
+TLS termination, WebSocket support, Authorization header stripping,
+ACME renewal and backend port isolation remain unchanged.
+
+The single-host architecture and DNS-only Cloudflare configuration
+still do not provide managed WAF protection or high availability.
+
+See the [public launch release record](../releases/2027-01-02-public-launch.md).
