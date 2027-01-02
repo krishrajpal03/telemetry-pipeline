@@ -16,6 +16,10 @@ Exceptions must not disable security scanning for unrelated vulnerabilities.
 
 ## Active Exceptions
 
+None.
+
+## Resolved Exceptions
+
 ### CVE-2026-137940 — Pillow
 
 | Field | Details |
@@ -26,13 +30,13 @@ Exceptions must not disable security scanning for unrelated vulnerabilities.
 | Affected service | Streamlit Dashboard |
 | Scan scope | Production and development dependencies |
 | Impact | Denial of service |
-| Status | Temporarily accepted |
+| Status | Remediated in source; production deployment pending |
 | Date accepted | 2026-12-28 |
 | Review date | 2027-01-04 |
 | Expiration date | 2027-01-11 |
 | Owner | Repository maintainer |
 
-#### Justification
+#### Original Justification
 
 Pillow is a required dependency of Streamlit and cannot be removed without affecting the dashboard's dependency requirements.
 
@@ -46,13 +50,13 @@ Repository source inspection found no direct usage of ImageMath or Pillow APIs. 
 
 Indirect exposure through framework dependencies has not been conclusively ruled out.
 
-#### Risk Acceptance
+#### Original Risk Acceptance
 
 The residual denial-of-service risk is temporarily accepted while awaiting a compatible security fix.
 
 Only this specific vulnerability is excluded from the dashboard's dependency audits. All other vulnerability findings remain blocking.
 
-#### Remediation Plan
+#### Original Remediation Plan
 
 - Monitor upstream Pillow security advisories and releases.
 - Upgrade Pillow when a compatible fixed version becomes available.
@@ -67,6 +71,17 @@ Only this specific vulnerability is excluded from the dashboard's dependency aud
 - https://nvd.nist.gov/vuln/detail/CVE-2026-137940
 - https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9
 
-## Resolved Exceptions
+#### Remediation Evidence — 2027-01-02
 
-None.
+- Upstream advisory identifies Pillow 13.1.0 as the patched version.
+- Updated the dashboard dependency pin from 13.0.0 to 13.1.0.
+- Verified compatibility using Python 3.11.18.
+- Dependency consistency check passed.
+- All 56 dashboard unit tests passed.
+- Production and development dependency audits passed using
+  pip-audit 2.10.1 without vulnerability exclusions.
+- Removed the temporary vulnerability exclusion and expiration
+  logic from the CI security workflow.
+
+CI validation, container image publishing and production deployment
+must complete before operational remediation is considered complete.
