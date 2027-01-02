@@ -1,0 +1,29 @@
+[Unit]
+Description=Publish telemetry pipeline freshness to CloudWatch
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+
+WorkingDirectory=/opt/telemetry-pipeline
+
+ExecStart=/usr/bin/python3 /opt/telemetry-monitoring/publish_freshness.py
+
+TimeoutStartSec=45s
+
+Environment=PYTHONUNBUFFERED=1
+Environment=AWS_REGION=ap-south-1
+Environment=AWS_METADATA_SERVICE_TIMEOUT=2
+Environment=AWS_METADATA_SERVICE_NUM_ATTEMPTS=2
+Environment=AWS_EC2_METADATA_V1_DISABLED=true
+
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+StandardOutput=journal
+StandardError=journal

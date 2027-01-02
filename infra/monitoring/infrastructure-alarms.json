@@ -1,0 +1,104 @@
+[
+    {
+        "AlarmName": "telemetry-pipeline-prod-disk-warning",
+        "AlarmDescription": "Root filesystem utilization is at or above 80 percent. Investigate storage growth and retention.",
+        "Namespace": "CWAgent",
+        "MetricName": "disk_used_percent",
+        "Dimensions": [
+            {
+                "Name": "path",
+                "Value": "/"
+            },
+            {
+                "Name": "fstype",
+                "Value": "ext4"
+            }
+        ],
+        "Statistic": "Average",
+        "Period": 60,
+        "EvaluationPeriods": 3,
+        "DatapointsToAlarm": 3,
+        "Threshold": 80,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "missing"
+    },
+    {
+        "AlarmName": "telemetry-pipeline-prod-disk-critical",
+        "AlarmDescription": "Root filesystem utilization is at or above 90 percent. Immediate storage investigation required.",
+        "Namespace": "CWAgent",
+        "MetricName": "disk_used_percent",
+        "Dimensions": [
+            {
+                "Name": "path",
+                "Value": "/"
+            },
+            {
+                "Name": "fstype",
+                "Value": "ext4"
+            }
+        ],
+        "Statistic": "Average",
+        "Period": 60,
+        "EvaluationPeriods": 2,
+        "DatapointsToAlarm": 2,
+        "Threshold": 90,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "missing"
+    },
+    {
+        "AlarmName": "telemetry-pipeline-prod-memory-pressure",
+        "AlarmDescription": "Available host memory is at or below 15 percent. Investigate memory pressure and container resource usage.",
+        "Namespace": "CWAgent",
+        "MetricName": "mem_available_percent",
+        "Dimensions": [],
+        "Statistic": "Average",
+        "Period": 60,
+        "EvaluationPeriods": 5,
+        "DatapointsToAlarm": 5,
+        "Threshold": 15,
+        "ComparisonOperator": "LessThanOrEqualToThreshold",
+        "TreatMissingData": "missing"
+    },
+    {
+        "AlarmName": "telemetry-pipeline-prod-ec2-status-failure",
+        "AlarmDescription": "EC2 instance or system status checks are failing. Investigate instance and AWS infrastructure health.",
+        "Namespace": "AWS/EC2",
+        "MetricName": "StatusCheckFailed",
+        "Dimensions": [],
+        "Statistic": "Maximum",
+        "Period": 60,
+        "EvaluationPeriods": 2,
+        "DatapointsToAlarm": 2,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "missing"
+    },
+    {
+        "AlarmName": "telemetry-pipeline-prod-cpu-surplus",
+        "AlarmDescription": "CPU surplus credit balance has remained positive for approximately one hour. Investigate sustained burst usage and potential additional charges.",
+        "Namespace": "AWS/EC2",
+        "MetricName": "CPUSurplusCreditBalance",
+        "Dimensions": [],
+        "Statistic": "Average",
+        "Period": 300,
+        "EvaluationPeriods": 12,
+        "DatapointsToAlarm": 12,
+        "Threshold": 0,
+        "ComparisonOperator": "GreaterThanThreshold",
+        "TreatMissingData": "missing"
+    },
+    {
+        "AlarmName": "telemetry-pipeline-prod-host-monitoring-heartbeat",
+        "AlarmDescription": "Host memory monitoring measurements are missing or invalid. Investigate CloudWatch Agent, instance availability and metric publishing.",
+        "Namespace": "CWAgent",
+        "MetricName": "mem_available_percent",
+        "Dimensions": [],
+        "Statistic": "Average",
+        "Period": 60,
+        "EvaluationPeriods": 5,
+        "DatapointsToAlarm": 5,
+        "Threshold": 0,
+        "ComparisonOperator": "LessThanThreshold",
+        "TreatMissingData": "breaching"
+    }
+]
