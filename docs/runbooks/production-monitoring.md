@@ -22,7 +22,7 @@ Monitoring provides visibility and notifications. It does not automatically rest
 | Compose file | `compose.prod.yml` |
 | Environment file | `.env.prod` |
 | Public endpoint | `https://telemetry.krishrajpal.dev` |
-| Notification channel | Amazon SNS email |
+| Notification channels | Amazon SNS email and UptimeRobot email |
 
 ## 3. Monitoring architecture
 
@@ -350,7 +350,7 @@ Review actual billing and applicable free-tier usage after 24–48 hours and aga
 
 ## 15. Operational follow-ups
 
-- Verify independent external HTTPS monitoring during the public launch.
+- Verify external HTTPS outage notification delivery during a future maintenance window.
 - Verify the TimescaleDB retention job removes eligible chunks when the first chunk reaches its retention cutoff.
 - Observe filesystem utilization across a complete retention cycle.
 - Review monitoring charges after billing data becomes available.
@@ -434,7 +434,7 @@ CloudWatch may retrieve additional historical datapoints during alarm evaluation
 - Long-term freshness publisher reliability requires continued observation.
 - Global telemetry freshness does not detect individual device outages.
 - Actual ingestion interruption and host monitoring heartbeat failure tests remain separate validation scenarios.
-- Independent external HTTPS availability monitoring is deferred to the public launch task.
+- Independent external HTTPS monitoring was subsequently configured during Task 020.
 - Long-term storage stability and actual retention-driven chunk removal remain subject to Task 016b follow-up.
 - Actual monitoring costs should be reviewed after billing data becomes available.
 
@@ -457,4 +457,59 @@ The monitoring implementation and controlled failure tests did not require appli
 
 AWS-side notification execution was verified. End-recipient email receipt is a separate verification.
 
-No further controlled monitoring interruptions are planned before the public launch.
+No further controlled monitoring interruptions were required before the public launch.
+
+## Independent external HTTPS monitoring — Task 020
+
+Configured on 2027-01-02 following the public launch.
+
+| Setting | Configuration |
+|---|---|
+| Provider | UptimeRobot |
+| Monitor type | HTTP(S) |
+| Public service | https://telemetry.krishrajpal.dev |
+| Notifications | Email enabled |
+| Initial observed state | Up |
+
+The external monitor operates independently of the EC2 instance
+and its CloudWatch monitoring processes.
+
+It complements infrastructure health, monitoring heartbeat
+and telemetry freshness alarms.
+
+### External availability incident
+
+From a machine outside the production host:
+
+```bash
+curl -fsS --max-time 10 https://telemetry.krishrajpal.dev/_stcore/health
+```
+
+Expected response: ok.
+
+If the check fails, investigate DNS, TLS, security groups,
+Nginx availability and the dashboard container.
+
+On the production host:
+
+```bash
+nginx -t
+systemctl is-active nginx
+curl -fsS --max-time 5 http://127.0.0.1:8501/_stcore/health
+```
+
+If loopback health succeeds but public HTTPS fails, investigate
+the ingress and network path before restarting application services.
+
+### Limitations
+
+- HTTP availability does not prove telemetry freshness.
+- HTTP availability does not prove WebSocket or chart functionality.
+- A successful initial monitor check does not prove outage
+  notification delivery.
+- Authentication restoration may intentionally produce HTTP 401.
+- External monitoring does not provide automatic failover.
+
+A controlled external outage notification test remains a follow-up.
+Do not deliberately interrupt the public dashboard merely to
+repeat previously completed infrastructure monitoring tests.

@@ -88,3 +88,79 @@ against distributed denial-of-service attacks.
 Public launch remains conditional on production verification,
 operational safeguards and review of outstanding dependency
 security exceptions.
+
+
+---
+
+## Current risk disposition — Public launch, 2027-01-02
+
+This section supersedes the interim operational statuses above.
+The original assessment is retained as a historical decision record.
+
+Public anonymous access was explicitly approved following
+application hardening, production validation, dependency remediation
+and monitoring configuration.
+
+The acceptance scope remains a synthetic-data portfolio demonstration.
+
+| ID | Current status | Mitigation evidence and residual risk |
+|---|---|---|
+| R01 | Mitigated | Dedicated database identities, restricted permissions, SCRAM authentication and credential isolation deployed. Credential rotation remains an operational responsibility. |
+| R02 | Mitigated | Raw failure payloads and internal error reasons restricted; unsafe HTML rendering removed and public diagnostic presentation sanitized. |
+| R03 | Mitigated, residual risk remains | Nginx request and connection limits, dashboard resource limits, query bounds and caching deployed. Distributed denial-of-service protection is not guaranteed. |
+| R04 | Partially mitigated | Consumer recovery improvements and regression tests implemented. Lossless ingestion is not guaranteed. |
+| R05 | Partially mitigated | Simulator frequency reduced, retention jobs operational and disk alarms configured. Full retention lifecycle verification remains pending. |
+| R06 | Mitigated | Query timeouts, explicit connection cleanup, bounded results, caching, generic error handling and fleet-wide freshness indicators deployed. |
+| R07 | Mitigated | Eight CloudWatch alarms, SNS notifications, monitoring heartbeat detection and independent HTTPS monitoring configured. Billing and notification delivery require continued review. |
+| R08 | Open | Single EC2 instance and storage failure domain. No verified database backup and restore exercise. |
+| R09 | Partially mitigated | Immutable image digests, configuration checksums, protected rollback backups and release manifests recorded. Deployment remains manual. |
+| R10 | Mitigated | Application containers run as non-root with capabilities dropped and no-new-privileges enabled. Pillow upgraded to 13.1.0 and the temporary dependency exception removed. |
+
+### Updated capacity observations
+
+- Production simulator base interval: 500 ms.
+- Observed ingestion: approximately 18.2 rows/s.
+- Reduction from initial ingestion rate: approximately 63%.
+- Observed storage growth: approximately 1.05 GiB/day.
+- Conservative storage planning estimate: 1.25 GiB/day.
+- Post-launch disk utilization: 70%, with 8.5 GiB available.
+- Available host memory: approximately 1.8 GiB.
+- Dashboard memory limit: 512 MiB.
+- Dashboard CPU limit: 0.75 vCPU.
+
+These are workload-dependent observations, not guaranteed capacity.
+
+### Operational guardrails
+
+- Investigate storage growth at 70% utilization.
+- CloudWatch disk warning: 80%.
+- CloudWatch disk critical: 90%.
+- Require at least 5 GiB of available disk capacity before deployment,
+  plus sufficient headroom for image download and extraction.
+- Preserve active and required rollback images.
+- Never blindly prune images or delete persistent volumes.
+- Restrict public access if security, availability or resource
+  conditions become unacceptable.
+
+### Remaining follow-ups
+
+- Verify first retention-driven chunk removal around 2027-01-06.
+- Observe storage utilization across a complete retention cycle.
+- Review AWS billing and CPU credit consumption.
+- Exercise database backup and restoration under Task 018.
+- Improve deployment automation under Task 019.
+- Verify external monitoring outage notification delivery.
+- Continue dependency and host security maintenance.
+
+### Acceptance boundaries
+
+The public demo is not approved for real customer data,
+business-critical workloads or safety-critical industrial operation.
+
+Representative browser concurrency checks passed, but formal
+capacity testing and penetration testing have not been performed.
+
+The maintainer retains responsibility for reviewing residual risks
+and restricting public access when necessary.
+
+See the [public launch release record](../releases/2027-01-02-public-launch.md).

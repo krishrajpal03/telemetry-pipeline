@@ -30,7 +30,7 @@ None.
 | Affected service | Streamlit Dashboard |
 | Scan scope | Production and development dependencies |
 | Impact | Denial of service |
-| Status | Remediated in source; production deployment pending |
+| Status | Remediated in source and production |
 | Date accepted | 2026-12-28 |
 | Review date | 2027-01-04 |
 | Expiration date | 2027-01-11 |
@@ -83,5 +83,17 @@ Only this specific vulnerability is excluded from the dashboard's dependency aud
 - Removed the temporary vulnerability exclusion and expiration
   logic from the CI security workflow.
 
-CI validation, container image publishing and production deployment
-must complete before operational remediation is considered complete.
+Production remediation completed on 2027-01-02.
+
+- Pull request #22 merged successfully.
+- Main branch CI run 53336865706 passed.
+- Patched dashboard image published to GHCR.
+- Pillow 13.1.0 verified before and after production deployment.
+- All seven protected container identities remained unchanged.
+- Dashboard health and browser regression checks passed.
+- Anonymous access enabled only after production remediation.
+- No active dependency vulnerability exception remains.
+
+Production dashboard image:
+
+`ghcr.io/krishrajpal03/telemetry-pipeline-dashboard@sha256:e3234285e0798439f26366d9e0161cc814e78d1c55340eacc9257e905deec7f2`

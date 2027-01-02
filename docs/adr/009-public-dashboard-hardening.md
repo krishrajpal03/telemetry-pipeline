@@ -1,6 +1,6 @@
 # ADR 009 — Public dashboard and ingress hardening
 
-**Status:** Accepted for implementation; production verification pending
+**Status:** Accepted, implemented and production-verified
 **Date:** 2027-01-02
 **Related task:** Task 014c
 
@@ -150,3 +150,31 @@ Local validation completed before production deployment:
 - [Nginx virtual host](../../infra/nginx/telemetry.conf)
 - [Nginx limit zones](../../infra/nginx/limits.conf)
 - [AWS deployment runbook](../deployment/aws-ec2-runbook.md)
+
+## Production validation — 2027-01-02
+
+Application, container and ingress controls were deployed
+and verified on the production EC2 instance during Task 020.
+
+Production observations confirmed:
+
+- Non-root application runtime identities.
+- Zero effective application capability sets.
+- NoNewPrivs enabled.
+- Dashboard memory, CPU and PID limits.
+- Streamlit security configuration.
+- Nginx request and connection limit configuration.
+- HTTPS and interactive dashboard functionality.
+- Three concurrent browser tabs functioning.
+- No dashboard restarts or OOM kills during validation.
+- Sanitized public diagnostic presentation.
+- Explicit telemetry freshness indicators.
+
+Anonymous access was enabled only after the outstanding Pillow
+dependency exception was remediated in production.
+
+Formal production load testing, sustained connection saturation
+testing and penetration testing remain outside the completed
+validation scope.
+
+See the [public launch release record](../releases/2027-01-02-public-launch.md).

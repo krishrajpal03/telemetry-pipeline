@@ -1,6 +1,11 @@
 # AWS EC2 deployment runbook
 
-Validated 2026-12-29 for a restricted synthetic-data demo. Commands below are for a new host unless stated otherwise; do not rerun blindly on the live host. Configuration is manual, not IaC.
+Initially validated 2026-12-29 for a restricted synthetic-data demo.
+Updated 2027-01-02 following the verified public launch.
+
+The version-controlled Nginx virtual host now represents the public
+configuration. Fresh deployments must explicitly restore Basic
+Authentication during initial validation. Commands below are for a new host unless stated otherwise; do not rerun blindly on the live host. Configuration is manual, not IaC.
 
 ## 1. Provision and prepare
 
@@ -8,7 +13,12 @@ Use Mumbai, Ubuntu 24.04 amd64, t3a.medium, encrypted 30 GiB gp3, public subnet 
 
 ## 2. Deploy application
 
-On EC2 create `/opt/telemetry-pipeline` owned by the deployment user, mode 0750. Transfer `compose.prod.yml` and `.env.prod.example` from the reviewed release. Create `.env.prod` with `install -m 0600 .env.prod.example .env.prod`. Generate a unique database password with a secure generator and edit privately. Set all seven image variables to the reviewed GHCR `image@sha256:...` references from one successful main release. Do not use mutable tags or mix releases. Keep a protected release manifest with exact digests; historical digests are not included in this runbook.
+On EC2 create `/opt/telemetry-pipeline` owned by the deployment user, mode 0750. Transfer `compose.prod.yml` and `.env.prod.example` from the reviewed release. Create `.env.prod` with `install -m 0600 .env.prod.example .env.prod`. Generate a unique database password with a secure generator and edit privately. Set all seven image variables to the reviewed GHCR `image@sha256:...` references from one successful main release. Do not use mutable tags. For fresh deployments, prefer a coherent
+validated release. Incremental deployments may retain compatible
+existing images after explicit compatibility review.
+
+Record the complete effective image set in a release manifest,
+including unchanged services.
 
 ```bash
 cd /opt/telemetry-pipeline
@@ -64,6 +74,10 @@ Transfer the reviewed infra files to the host. From their parent repository dire
 sudo install -m 0644 infra/nginx/limits.conf /etc/nginx/conf.d/limits.conf
 sudo install -m 0644 infra/nginx/telemetry.conf /etc/nginx/sites-available/telemetry.krishrajpal.dev
 sudo install -m 0644 infra/nginx/reject-default.conf /etc/nginx/sites-available/reject-default
+
+# Fresh deployments begin with restricted access.
+sudo sed -i 's|auth_basic off;|auth_basic "Telemetry Pipeline";\n    auth_basic_user_file /etc/nginx/auth/telemetry.htpasswd;|' /etc/nginx/sites-available/telemetry.krishrajpal.dev
+
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
@@ -89,7 +103,8 @@ sudo journalctl -u nginx --since '10 minutes ago' --no-pager
 sudo certbot certificates
 ```
 
-Dry run uses staging and does not replace the live certificate. Nginx validation messages on stderr are normal if successful; verify reload journal and unchanged production certificate. Recheck HTTPS 401. Initial expiry 2027-03-29; monitor future expiry and renewal failures.
+Dry run uses staging and does not replace the live certificate. Nginx validation messages on stderr are normal if successful; verify reload journal and unchanged production certificate. Recheck HTTPS against the intended access policy:
+401 for restricted access or 200 for the public dashboard. Initial expiry 2027-03-29; monitor future expiry and renewal failures.
 
 ## 7. Operations and troubleshooting
 
@@ -98,7 +113,7 @@ Dry run uses staging and does not replace the live certificate. Nginx validation
 | DNS wrong | dig A, Cloudflare record, EIP association |
 | Timeout | SG, route table, listener (`ss -lntp`), NACL |
 | TLS error | certificate dates, hostname, nginx -t, error log |
-| 401 | correct username/password, password file permissions |
+| 401 | intended access policy, effective Nginx configuration, credentials and reload convergence |
 | 502 | loopback health, Compose ps and dashboard logs |
 | WebSocket failure | upgrade map, proxy headers, browser developer tools |
 | Renewal failure | public HTTP challenge path, certbot logs, timer journal |
@@ -180,7 +195,10 @@ for the application, container and ingress security controls.
 
 ### Deployment precautions
 
-- Keep Basic Authentication enabled during deployment.
+- Restore Basic Authentication before security-sensitive changes
+  or when public exposure would be unsafe during deployment.
+- Routine compatible application updates may retain public access
+  after an explicit risk assessment.
 - Back up the current Compose configuration, image references
   and Nginx configuration before making changes.
 - Record whether limits.conf existed before deployment.
@@ -196,7 +214,7 @@ for the application, container and ingress security controls.
 - Verify capability sets are zero and NoNewPrivs is enabled.
 - Verify dashboard memory, CPU and PID limits.
 - Verify Streamlit security configuration.
-- Verify authenticated HTTPS and WebSocket functionality.
+- Verify HTTPS and WebSocket functionality under the intended access policy.
 - Verify dashboard refresh, device charts and pagination.
 - Verify telemetry ingestion and data freshness.
 - Verify controlled HTTP rate limiting and recovery.
@@ -217,3 +235,137 @@ reloading.
 
 Do not remove Basic Authentication until all public launch
 acceptance criteria have been satisfied and approval is given.
+
+## Incremental application deployments
+
+Validated during Task 020 on 2027-01-02.
+
+Use incremental deployment when changed services remain compatible
+with the existing database schema, broker and running services.
+
+1. Verify successful CI and immutable GHCR image digests.
+2. Review source changes and schema compatibility.
+3. Record existing image references and container identities.
+4. Create protected configuration and environment backups.
+5. Verify disk capacity and image extraction headroom.
+6. Pull only the required replacement images.
+7. Verify platform, image identity and remaining disk capacity.
+8. Prepare and validate candidate configuration.
+9. Recreate only affected services.
+10. Verify unaffected container identities remain unchanged.
+11. Verify health, freshness, resources and monitoring.
+12. Record the complete effective production release manifest.
+
+For Task 020, the application deployment guardrails were
+7 GiB available before pulling and 5 GiB remaining after pulling.
+Recalculate extraction headroom for future releases.
+
+Example dashboard-only recreation after configuration validation:
+
+```bash
+docker compose --env-file .env.prod \
+    -f compose.prod.yml \
+    up -d --no-deps --no-build --pull never \
+    --force-recreate dashboard
+```
+
+Configuration backups are not database backups.
+
+Do not substitute this procedure for database migration or
+credential provisioning procedures.
+
+## Public access policy
+
+The dashboard became publicly accessible on 2027-01-02.
+
+Anonymous access is permitted only for synthetic demonstration data.
+Database, broker and administrative interfaces remain private.
+
+Before enabling anonymous access:
+
+- Verify application and database security controls.
+- Review outstanding vulnerability findings.
+- Verify resource and ingress limits.
+- Confirm telemetry freshness and monitoring.
+- Preserve an authenticated Nginx configuration backup.
+- Obtain explicit maintainer approval.
+
+Validate Nginx configuration before reloading.
+Allow bounded verification retries for reload convergence.
+
+Verify anonymous HTTPS, browser WebSocket functionality,
+chart refresh, navigation and sanitized diagnostic presentation.
+
+Restore authentication if verification fails.
+
+## Emergency restriction of public access
+
+The authenticated configuration preserved during the public
+launch can be restored using the following procedure.
+
+Review backup compatibility before using it after future
+ingress configuration changes.
+
+Run on the production host as root.
+
+```bash
+(
+    set -euo pipefail
+
+    DOMAIN="telemetry.krishrajpal.dev"
+    SITE="/etc/nginx/sites-available/$DOMAIN"
+
+    BACKUP="/root/deployment-backups/task-020-public-launch-20270102T181856Z"
+
+    (
+        cd "$BACKUP"
+        sha256sum -c SHA256SUMS
+    )
+
+    test -s /etc/nginx/auth/telemetry.htpasswd
+
+    cp -a "$SITE" "$SITE.pre-restriction.$(date -u +%Y%m%dT%H%M%SZ)"
+
+    cp -a "$BACKUP/telemetry.conf" "$SITE"
+
+    nginx -t
+
+    systemctl reload nginx
+
+    for attempt in $(seq 1 15); do
+        STATUS=$(curl -sS --max-time 5 \
+            --resolve "$DOMAIN:443:127.0.0.1" \
+            -o /dev/null -w '%{http_code}' \
+            "https://$DOMAIN/" || true)
+
+        if [ "$STATUS" = "401" ]; then
+            echo "Basic Authentication restored."
+            exit 0
+        fi
+
+        sleep 2
+    done
+
+    echo "Authentication verification failed." >&2
+    exit 1
+)
+```
+
+Verify HTTP 401 externally without credentials.
+
+If restriction cannot be verified, close public HTTPS ingress
+through the EC2 security group and investigate.
+
+Existing WebSocket sessions may persist during a graceful reload.
+For urgent containment, explicitly terminate existing sessions
+rather than relying solely on Basic Authentication.
+
+UptimeRobot may report an outage while authentication is enabled.
+Confirm that the restriction was intentional.
+
+Re-enable anonymous access only after resolving the incident,
+repeating relevant acceptance checks and obtaining approval.
+
+## Production release history
+
+- [2027-01-02 — Public launch](../releases/2027-01-02-public-launch.md)

@@ -217,9 +217,14 @@ Historical alerts and failures are cleaned through a scheduled database procedur
 The simulator reads its timing configuration from environment variables.
 The production template specifies a 500 ms base tick with 30 ms jitter.
 The initial EC2 deployment used a hardcoded 200 ms interval and produced
-approximately 49 rows/s. The revised configuration is expected to reduce
-ingestion by approximately 60%. Actual resource savings require
-post-deployment verification. Continue monitoring disk capacity.
+approximately 49 rows/s. Following production deployment of the
+revised timing configuration, a one-minute sample on 2027-01-02
+recorded approximately 18.2 rows/s, a reduction of approximately 63%.
+
+Observed storage growth was approximately 1.05 GiB/day.
+These measurements are workload-dependent and do not establish a
+guaranteed steady-state storage footprint. Continue monitoring disk
+capacity and verify the full retention lifecycle.
 
 Retention policies reduce uncontrolled storage accumulation but do not guarantee a fixed maximum disk usage.
 
@@ -274,7 +279,19 @@ The production configuration keeps TimescaleDB and Redpanda on the internal Dock
 
 ### Hosted demo
 
-[telemetry.krishrajpal.dev](https://telemetry.krishrajpal.dev) — AWS EC2, Cloudflare DNS-only, Nginx TLS and Basic Authentication. Access is restricted to trusted visitors; contact the maintainer for access. Certificate renewal is automated and staging-tested. This is a synthetic-data portfolio deployment, not a fully production-ready service.
+[telemetry.krishrajpal.dev](https://telemetry.krishrajpal.dev)
+— Publicly accessible synthetic telemetry dashboard hosted on AWS EC2.
+
+Nginx provides HTTPS termination, request rate limiting and connection
+limits. Administrative interfaces, the database and the message broker
+remain inaccessible directly from the public internet.
+
+Certificate renewal is automated and staging-tested.
+CloudWatch monitors infrastructure health and telemetry freshness,
+while UptimeRobot independently monitors public HTTPS availability.
+
+This is a single-instance, synthetic-data portfolio deployment,
+not a highly available or safety-critical industrial monitoring service.
 
 See the [deployment runbook](docs/deployment/aws-ec2-runbook.md) and [accepted risks](docs/deployment/accepted-risks.md).
 
