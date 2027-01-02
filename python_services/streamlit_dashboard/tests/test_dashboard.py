@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock, call
 
 import dashboard
@@ -25,6 +25,11 @@ def test_format_time(value, expected):
     assert dashboard._fmt_time(value) == expected
 
 
+@pytest.fixture(autouse=True)
+def mock_latest_telemetry(monkeypatch):
+    monkeypatch.setattr(dashboard, "get_latest_telemetry_timestamp", lambda: None)
+
+
 def test_empty_fleet_summary(monkeypatch):
     st = MagicMock()
     st.columns.return_value = [MagicMock() for _ in range(5)]
@@ -40,7 +45,7 @@ def test_empty_fleet_summary(monkeypatch):
         call("🔴 Unhealthy", 0),
         call("⚫ Disconnected", 0),
         call("🚨 Active Alerts", 3),
-        call("⚠️ Failures", 4),
+        call("⚠️ Unresolved Failures", 4),
     ]
     st.info.assert_called_once()
     callback.assert_not_called()
@@ -116,3 +121,19 @@ def test_public_fleet_rendering(monkeypatch):
     assert "SYNTHETIC_PRIVATE_PAYLOAD" not in rendered
     assert "SYNTHETIC_PRIVATE_ERROR" not in rendered
     assert "unsafe_allow_html=True" not in rendered
+
+
+@pytest.mark.parametrize(
+    "age, expected",
+    [
+        (None, "missing"),
+        (0, "fresh"),
+        (59, "fresh"),
+        (60, "stale"),
+        (120, "stale"),
+    ],
+)
+def test_telemetry_freshness(age, expected):
+    now = datetime(2027, 1, 2, tzinfo=UTC)
+    latest = None if age is None else now - timedelta(seconds=age)
+    assert dashboard._telemetry_freshness(latest, now) == expected

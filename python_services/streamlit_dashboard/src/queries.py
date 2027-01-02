@@ -65,6 +65,18 @@ def fetch(query: str, params: tuple = ()) -> list[dict]:
 # ── Fleet overview ────────────────────────────────────────────────────────────
 
 
+def get_latest_telemetry_timestamp():
+    """Return the latest telemetry timestamp within a bounded window."""
+    rows = fetch(
+        """
+        SELECT MAX(timestamp) AS latest
+        FROM telemetry
+        WHERE timestamp > NOW() - INTERVAL '5 minutes'
+        """
+    )
+    return rows[0]["latest"] if rows else None
+
+
 def get_fleet_status() -> list[dict]:
     return fetch(
         """

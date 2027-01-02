@@ -232,3 +232,15 @@ def test_public_alert_queries_exclude_private_messages(fetch, function, args):
     assert "message" not in sql
     assert "raw_payload" not in sql
     assert "error_reason" not in sql
+
+
+@pytest.mark.parametrize("has_data", [True, False])
+def test_latest_telemetry_timestamp(fetch, has_data):
+    timestamp = datetime(2027, 1, 2, tzinfo=UTC) if has_data else None
+    fetch.return_value = [{"latest": timestamp}]
+
+    assert queries.get_latest_telemetry_timestamp() == timestamp
+
+    sql = fetch.call_args.args[0].lower()
+    assert "max(timestamp)" in sql
+    assert "interval '5 minutes'" in sql
